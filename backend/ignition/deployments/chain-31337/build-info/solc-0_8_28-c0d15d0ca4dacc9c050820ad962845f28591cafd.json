@@ -1,0 +1,39 @@
+{
+  "_format": "hh3-sol-build-info-1",
+  "id": "solc-0_8_28-c0d15d0ca4dacc9c050820ad962845f28591cafd",
+  "solcVersion": "0.8.28",
+  "solcLongVersion": "0.8.28+commit.7893614a",
+  "userSourceNameMap": {
+    "contracts/Warehouse.sol": "project/contracts/Warehouse.sol"
+  },
+  "input": {
+    "language": "Solidity",
+    "settings": {
+      "evmVersion": "cancun",
+      "optimizer": {
+        "enabled": true,
+        "runs": 200
+      },
+      "outputSelection": {
+        "*": {
+          "": [
+            "ast"
+          ],
+          "*": [
+            "abi",
+            "evm.bytecode",
+            "evm.deployedBytecode",
+            "evm.methodIdentifiers",
+            "metadata"
+          ]
+        }
+      },
+      "remappings": []
+    },
+    "sources": {
+      "project/contracts/Warehouse.sol": {
+        "content": "// SPDX-License-Identifier: UNLICENSED\r\npragma solidity ^0.8.9;\r\n\r\n/**\r\n * @title Warehouse\r\n * @dev Contract quản lý kho hàng với hệ thống phân quyền Owner/Manager.\r\n */\r\ncontract Warehouse {\r\n    // --- BIẾN TRẠNG THÁI ---\r\n    address public owner;\r\n    uint public nextItemId;\r\n    mapping(address => bool) public managers;\r\n\r\n    // --- THÊM MỚI: Mảng để lưu danh sách địa chỉ manager ---\r\n    address[] public managerList;\r\n\r\n    // --- CẤU TRÚC DỮ LIỆU ---\r\n    struct Item {\r\n        uint id;\r\n        string sku;          // Mã SKU unique\r\n        string name;         // Tên sản phẩm\r\n        string batchNumber;  // Số lô sản xuất\r\n        uint quantity;\r\n        string unit;         // Đơn vị tính (kg, cái, thùng...)\r\n        string supplier;     // Nhà cung cấp\r\n        string ipfsHash;\r\n        uint createdAt;      // Timestamp tạo\r\n    }\r\n\r\n    struct Transaction {\r\n        uint transactionId;\r\n        uint itemId;\r\n        string action;\r\n        uint quantityChange;\r\n        address actor;\r\n        uint timestamp;\r\n    }\r\n\r\n    // --- BIẾN LƯU TRỮ ---\r\n    mapping(uint => Item) public items;\r\n    mapping(string => bool) public skuExists; // Kiểm tra SKU trùng\r\n    Transaction[] public transactionHistory;\r\n\r\n    // --- MODIFIERS ---\r\n    modifier onlyOwner() {\r\n        require(msg.sender == owner, \"Only owner can perform this action\");\r\n        _;\r\n    }\r\n\r\n    modifier onlyAuthorized() {\r\n        require(msg.sender == owner || managers[msg.sender], \"Unauthorized: Caller is not the owner or a manager\");\r\n        _;\r\n    }\r\n\r\n    // --- SỰ KIỆN ---\r\n    event ItemAdded(uint id, string sku, string name, uint quantity, string ipfsHash);\r\n    event ItemExported(uint id, uint quantityExported);\r\n    event ManagerAdded(address indexed manager);\r\n    event ManagerRemoved(address indexed manager);\r\n\r\n    // --- HÀM KHỞI TẠO ---\r\n    constructor() {\r\n        owner = msg.sender;\r\n    }\r\n\r\n    // --- CÁC HÀM QUẢN LÝ VAI TRÒ ---\r\n\r\n    /**\r\n     * @dev Thêm một địa chỉ mới vào vai trò Manager.\r\n     * Thêm địa chỉ vào cả mapping và mảng.\r\n     */\r\n    function addManager(address _managerAddress) public onlyOwner {\r\n        require(_managerAddress != address(0), \"Invalid address\");\r\n        require(!managers[_managerAddress], \"Address is already a manager\");\r\n        managers[_managerAddress] = true;\r\n        managerList.push(_managerAddress); // Thêm vào mảng\r\n        emit ManagerAdded(_managerAddress);\r\n    }\r\n\r\n    /**\r\n     * @dev Xóa một địa chỉ khỏi vai trò Manager.\r\n     *  Xóa địa chỉ khỏi cả mapping và mảng.\r\n     */\r\n    function removeManager(address _managerAddress) public onlyOwner {\r\n        require(managers[_managerAddress], \"Address is not a manager\");\r\n        managers[_managerAddress] = false;\r\n\r\n        // Tìm và xóa địa chỉ khỏi mảng `managerList`\r\n        for (uint i = 0; i < managerList.length; i++) {\r\n            if (managerList[i] == _managerAddress) {\r\n                // Thay thế phần tử cần xóa bằng phần tử cuối cùng\r\n                managerList[i] = managerList[managerList.length - 1];\r\n                // Xóa phần tử cuối cùng khỏi mảng\r\n                managerList.pop();\r\n                break;\r\n            }\r\n        }\r\n        emit ManagerRemoved(_managerAddress);\r\n    }\r\n\r\n    // --- HÀM CHỨC NĂNG KHO HÀNG ---\r\n    function addItem(\r\n        string memory _sku,\r\n        string memory _name,\r\n        string memory _batchNumber,\r\n        uint _quantity,\r\n        string memory _unit,\r\n        string memory _supplier,\r\n        string memory _ipfsHash\r\n    ) public onlyAuthorized {\r\n        require(bytes(_sku).length > 0, \"SKU is required\");\r\n        require(!skuExists[_sku], \"SKU already exists\");\r\n        require(_quantity > 0, \"Quantity must be greater than 0\");\r\n        \r\n        uint itemId = nextItemId;\r\n        items[itemId] = Item({\r\n            id: itemId,\r\n            sku: _sku,\r\n            name: _name,\r\n            batchNumber: _batchNumber,\r\n            quantity: _quantity,\r\n            unit: _unit,\r\n            supplier: _supplier,\r\n            ipfsHash: _ipfsHash,\r\n            createdAt: block.timestamp\r\n        });\r\n        \r\n        skuExists[_sku] = true;\r\n        nextItemId++;\r\n        \r\n        transactionHistory.push(Transaction(\r\n            transactionHistory.length, \r\n            itemId, \r\n            \"NHAP_KHO\", \r\n            _quantity, \r\n            msg.sender, \r\n            block.timestamp\r\n        ));\r\n        \r\n        emit ItemAdded(itemId, _sku, _name, _quantity, _ipfsHash);\r\n    }\r\n\r\n    function exportItem(uint _id, uint _quantity) public onlyAuthorized {\r\n        require(items[_id].quantity >= _quantity, \"Not enough quantity in stock\");\r\n        items[_id].quantity -= _quantity;\r\n        transactionHistory.push(Transaction(transactionHistory.length, _id, \"XUAT_KHO\", _quantity, msg.sender, block.timestamp));\r\n        emit ItemExported(_id, _quantity);\r\n    }\r\n\r\n    // --- CÁC HÀM GETTER ---\r\n    function getTransactionHistory() public view returns (Transaction[] memory) {\r\n        return transactionHistory;\r\n    }\r\n\r\n    // --- THÊM MỚI: Hàm để lấy toàn bộ danh sách manager ---\r\n    function getAllManagers() public view returns (address[] memory) {\r\n        return managerList;\r\n    }\r\n}"
+      }
+    }
+  }
+}

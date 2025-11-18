@@ -1,0 +1,39 @@
+.connectContainer {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0f0f12 0%, #1b1b2a 100%);
+}
+
+.connectCard {
+  padding: 2rem;
+  text-align: center;
+  max-width: 500px;
+  width: 90%;
+  background: rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.metamaskLogo {
+  width: 80px;
+  margin-bottom: 1rem;
+}
+
+.connectButton {
+  font-weight: bold !important;
+  transition: transform 0.2s ease-in-out !important;
+}
+
+.connectButton:hover {
+  transform: scale(1.05);
+}
+
+.footerText {
+  position: absolute;
+  bottom: 1rem;
+  color: #b0b0b0;
+  font-size: 0.9rem;
+}

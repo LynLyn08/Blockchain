@@ -1,0 +1,61 @@
+.dashboardContainer {
+  padding: 1rem;
+}
+
+.pageTitle {
+  font-weight: bold !important;
+  color: var(--text-primary, #ffffff);
+}
+
+.statsGrid {
+  margin-bottom: 2rem !important;
+}
+
+.statCard {
+  border-radius: 12px !important;
+  text-align: center;
+  transition: transform 0.3s ease-in-out !important;
+}
+
+.cardBlue {
+  background: linear-gradient(45deg, #4F46E5, #7F9CF5) !important;
+  color: white !important;
+}
+
+.cardGreen {
+  background: linear-gradient(45deg, #10B981, #34D399) !important;
+  color: white !important;
+}
+
+.cardYellow {
+  background: linear-gradient(45deg, #F59E0B, #FBBF24) !important;
+  color: white !important;
+}
+
+.statValue {
+  font-weight: bold !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.statTitle {
+  font-size: 1rem !important;
+  margin-top: 0.5rem !important;
+}
+
+.chartCard {
+  border-radius: 12px !important;
+  padding: 1.5rem !important;
+}
+
+.chartWrapper {
+  height: 300px !important;
+}
+
+.noDataText {
+  text-align: center;
+  color: var(--text-secondary, #b0b0b0);
+  padding: 2rem;
+}
